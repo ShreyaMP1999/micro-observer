@@ -15,7 +15,7 @@ export async function getServices(): Promise<Service[]> {
 }
 
 export async function getServiceById(id: string): Promise<Service> {
-  const res = await apiClient.get(`/services/${id}`);
+  const res = await apiClient.get(`/services/${encodeURIComponent(id)}`);
   const s = res.data;
   return {
     id: s.id,

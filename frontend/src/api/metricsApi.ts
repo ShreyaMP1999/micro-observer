@@ -5,7 +5,7 @@ export async function getMetricsForService(
   serviceId: string,
   limit = 50
 ): Promise<MetricSnapshot[]> {
-  const res = await apiClient.get(`/metrics/${serviceId}`, {
+  const res = await apiClient.get(`/metrics/${encodeURIComponent(serviceId)}`, {
     params: { limit },
   });
 
@@ -23,7 +23,7 @@ export async function getMetricsForService(
 export async function getLatestMetricsForService(
   serviceId: string
 ): Promise<MetricSnapshot | null> {
-  const res = await apiClient.get(`/metrics/${serviceId}/latest`);
+  const res = await apiClient.get(`/metrics/${encodeURIComponent(serviceId)}/latest`);
   if (!res.data) return null;
   const m = res.data;
   return {

@@ -1,4 +1,3 @@
 export function Spinner() {
-    return <div className="spinner">Loading...</div>;
-  }
-  
+  return <div className="spinner" role="status">Loading…</div>;
+}

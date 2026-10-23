@@ -1,46 +1,29 @@
 import { useCallback, useState } from "react";
-import type { Alert, Service, ServiceHealthSummary } from "../types";
 import { getHealthSummary, getRecentAlerts, getServices } from "../api/serviceApi";
 import { MetricCard } from "../components/dashboard/MetricCard";
 import { ServiceStatusTable } from "../components/dashboard/ServiceStatusTable";
 import { AlertsSummary } from "../components/dashboard/AlertsSummary";
 import { Spinner } from "../components/common/Spinner";
 import { ErrorState } from "../components/common/ErrorState";
-import { usePolling } from "../hooks/usePolling";
+import { useApi } from "../hooks/useApi";
 
 export function DashboardPage() {
-  const [services, setServices] = useState<Service[]>([]);
-  const [summary, setSummary] = useState<ServiceHealthSummary | null>(null);
-  const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadData = useCallback(async () => {
-    try {
-      setError(null);
-      const [svc, sum, al] = await Promise.all([
-        getServices(),
-        getHealthSummary(),
-        getRecentAlerts(5),
-      ]);
-      setServices(svc);
-      setSummary(sum);
-      setAlerts(al);
-      setLoading(false);
-    } catch (e: any) {
-      setError(e.message ?? "Failed to load dashboard");
-      setLoading(false);
-    }
+  const loader = useCallback(async () => {
+    const [services, summary, alerts] = await Promise.all([
+      getServices(), getHealthSummary(), getRecentAlerts(5),
+    ]);
+    return { services, summary, alerts };
   }, []);
-
-  usePolling(loadData, 5000);
-
-  if (loading && !summary) return <Spinner />;
-  if (error || !summary) return <ErrorState message={error ?? "No data"} />;
+  const { data, loading, error, refetch } = useApi(loader);
+  if (loading && !data) return <Spinner />;
+  if (!data) return <ErrorState message={error?.message ?? "No data"} onRetry={() => void refetch()} />;
+  const { services, summary, alerts } = data;
 
   return (
     <div className="page">
       <h1>System Overview</h1>
+      <p className="muted">Synthetic demo telemetry · refreshes automatically</p>
+      {error && <ErrorState message={`Refresh failed: ${error.message}. Showing last received data.`} onRetry={() => void refetch()} />}
       <div className="dashboard-metrics">
         <MetricCard label="Total services" value={summary.totalServices} />
         <MetricCard label="Healthy" value={summary.healthyCount} />

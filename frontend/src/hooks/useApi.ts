@@ -1,32 +1,41 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePolling } from "./usePolling";
 
-export function useApi<T>(
-  fn: () => Promise<T>,
-  deps: any[] = [],
-  auto = true
-) {
+/** Keep the last successful result and ignore obsolete or unmounted requests. */
+export function useApi<T>(loader: () => Promise<T>, intervalMs = 5000) {
   const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(auto);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
-
-  const execute = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await fn();
-      setData(result);
-    } catch (e: any) {
-      setError(e);
-    } finally {
-      setLoading(false);
-    }
-  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+  const generation = useRef(0);
+  const mounted = useRef(false);
 
   useEffect(() => {
-    if (auto) {
-      execute();
-    }
-  }, [execute, auto]);
+    mounted.current = true;
+    setData(null);
+    setLoading(true);
+    setError(null);
+    return () => {
+      mounted.current = false;
+      generation.current += 1;
+    };
+  }, [loader]);
 
-  return { data, loading, error, refetch: execute };
+  const refetch = useCallback(async (signal?: AbortSignal) => {
+    const current = ++generation.current;
+    const active = () => mounted.current && current === generation.current && !signal?.aborted;
+    try {
+      const result = await loader();
+      if (active()) {
+        setData(result);
+        setError(null);
+      }
+    } catch (cause) {
+      if (active()) setError(cause instanceof Error ? cause : new Error("Request failed"));
+    } finally {
+      if (active()) setLoading(false);
+    }
+  }, [loader]);
+
+  usePolling(refetch, intervalMs);
+  return { data, loading, error, refetch };
 }

@@ -5,7 +5,7 @@ export async function getLogsForService(
   serviceId: string,
   params?: { level?: LogLevel; limit?: number }
 ): Promise<LogEntry[]> {
-  const res = await apiClient.get(`/logs/${serviceId}`, {
+  const res = await apiClient.get(`/logs/${encodeURIComponent(serviceId)}`, {
     params,
   });
 
