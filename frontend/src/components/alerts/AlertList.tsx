@@ -3,6 +3,7 @@ import { Badge } from "../common/Badge";
 
 interface Props {
   alerts: Alert[];
+  pendingIds?: string[];
   onAcknowledge?: (alertId: string) => void;
 }
 
@@ -13,7 +14,7 @@ function severityVariant(sev: Alert["severity"]) {
   return "success";
 }
 
-export function AlertList({ alerts, onAcknowledge }: Props) {
+export function AlertList({ alerts, onAcknowledge, pendingIds = [] }: Props) {
   if (!alerts.length) {
     return <div className="panel__empty">No alerts 🎉</div>;
   }
@@ -34,15 +35,17 @@ export function AlertList({ alerts, onAcknowledge }: Props) {
           <div className="alert-list__bottom">
             <div className="alert-list__msg">{a.message}</div>
 
-            {!a.acknowledged && onAcknowledge && (
+            {!a.acknowledged && !a.resolvedAt && onAcknowledge && (
               <button
                 type="button"
                 className="alert-list__ack-btn"
+                disabled={pendingIds.includes(a.id)}
                 onClick={() => onAcknowledge(a.id)}
               >
-                Acknowledge
+                {pendingIds.includes(a.id) ? "Acknowledging…" : "Acknowledge"}
               </button>
             )}
+            {a.resolvedAt && !a.acknowledged && <span className="alert-list__ack-label">recovered</span>}
             {a.acknowledged && (
               <span className="alert-list__ack-label">acknowledged</span>
             )}

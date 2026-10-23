@@ -14,6 +14,7 @@ function App() {
         <Route path="/services/:serviceId" element={<ServiceDetailPage />} />
         <Route path="/alerts" element={<AlertsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="*" element={<div className="page"><h1>Page not found</h1><a className="link" href="/dashboard">Return to dashboard</a></div>} />
       </Routes>
     </AppLayout>
   );

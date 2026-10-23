@@ -6,6 +6,8 @@ export function useApi<T>(loader: () => Promise<T>, intervalMs = 5000) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const latestLoader = useRef(loader);
+  latestLoader.current = loader;
   const generation = useRef(0);
   const mounted = useRef(false);
 
@@ -21,8 +23,9 @@ export function useApi<T>(loader: () => Promise<T>, intervalMs = 5000) {
   }, [loader]);
 
   const refetch = useCallback(async (signal?: AbortSignal) => {
+    if (loader !== latestLoader.current) return;
     const current = ++generation.current;
-    const active = () => mounted.current && current === generation.current && !signal?.aborted;
+    const active = () => mounted.current && loader === latestLoader.current && current === generation.current && !signal?.aborted;
     try {
       const result = await loader();
       if (active()) {
