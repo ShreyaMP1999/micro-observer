@@ -24,7 +24,7 @@ export function ServiceHeader({ service }: Props) {
       <div className="service-header__status">
         <Badge variant={statusVariant(service.status)}>{service.status}</Badge>
         <div className="service-header__uptime">
-          Uptime (24h): {service.uptimePercentage.toFixed(2)}%
+          Simulated uptime: {service.uptimePercentage.toFixed(2)}%
         </div>
         <div className="service-header__heartbeat">
           Last heartbeat:{" "}

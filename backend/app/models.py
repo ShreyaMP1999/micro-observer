@@ -1,8 +1,8 @@
-from datetime import datetime
 from sqlalchemy import Column, String, Float, DateTime, Integer, Boolean, ForeignKey, Index
 from sqlalchemy.orm import relationship
 
 from .database import Base
+from .time import utc_now
 
 
 class Service(Base):
@@ -13,7 +13,7 @@ class Service(Base):
     owner = Column(String, nullable=True)
     status = Column(String, nullable=False, default="healthy")  # healthy/degraded/down
     uptime_percentage = Column(Float, nullable=False, default=99.9)
-    last_heartbeat = Column(DateTime, nullable=False, default=datetime.utcnow)
+    last_heartbeat = Column(DateTime, nullable=False, default=utc_now)
 
     metrics = relationship("MetricSample", back_populates="service", cascade="all, delete-orphan")
     logs = relationship("Log", back_populates="service", cascade="all, delete-orphan")
@@ -26,7 +26,7 @@ class MetricSample(Base):
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     service_id = Column(String, ForeignKey("services.id"), index=True, nullable=False)
-    timestamp = Column(DateTime, nullable=False, default=datetime.utcnow)
+    timestamp = Column(DateTime, nullable=False, default=utc_now)
     cpu_usage = Column(Float, nullable=False)
     memory_usage = Column(Float, nullable=False)
     request_rate = Column(Float, nullable=False)
@@ -41,7 +41,7 @@ class Log(Base):
 
     id = Column(String, primary_key=True)  # uuid
     service_id = Column(String, ForeignKey("services.id"), index=True, nullable=False)
-    timestamp = Column(DateTime, nullable=False, default=datetime.utcnow)
+    timestamp = Column(DateTime, nullable=False, default=utc_now)
     level = Column(String, nullable=False)  # INFO/WARN/ERROR
     message = Column(String, nullable=False)
     trace_id = Column(String, nullable=True)
@@ -58,7 +58,7 @@ class Alert(Base):
     metric = Column(String, nullable=False)  # cpu/memory/errorRate/uptime
     severity = Column(String, nullable=False)  # low/medium/high/critical
     message = Column(String, nullable=False)
-    triggered_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    triggered_at = Column(DateTime, nullable=False, default=utc_now)
     resolved_at = Column(DateTime, nullable=True)
     acknowledged = Column(Boolean, nullable=False, default=False)
 

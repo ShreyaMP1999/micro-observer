@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import List
 
 from fastapi import APIRouter, Depends, Query, HTTPException
@@ -6,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from .. import schemas, models
 from ..deps import get_db
+from ..time import utc_now
 
 router = APIRouter()
 
@@ -49,7 +49,7 @@ def acknowledge_alert(alert_id: str, db: Session = Depends(get_db)):
 
     alert.acknowledged = True
     if alert.resolved_at is None:
-        alert.resolved_at = datetime.utcnow()
+        alert.resolved_at = utc_now()
 
     db.commit()
     db.refresh(alert)

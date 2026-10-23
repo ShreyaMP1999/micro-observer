@@ -8,6 +8,7 @@ from uuid import uuid4
 from sqlalchemy.orm import Session
 
 from ..config import settings
+from ..time import utc_now
 from ..database import SessionLocal
 from ..models import Service, MetricSample, Log, Alert
 
@@ -26,7 +27,7 @@ def _bootstrap_services(db: Session) -> None:
     for sid, name, owner in SERVICE_DEFS:
         if db.get(Service, sid) is None:
             db.add(Service(id=sid, name=name, owner=owner, status="healthy",
-                           uptime_percentage=100.0, last_heartbeat=datetime.utcnow()))
+                           uptime_percentage=100.0, last_heartbeat=utc_now()))
     db.commit()
 
 
@@ -59,7 +60,7 @@ def prune_history(db: Session, now: datetime) -> None:
 
 
 def generate_tick(db: Session, now: datetime | None = None) -> None:
-    now = now or datetime.utcnow()
+    now = now or utc_now()
     for svc in db.query(Service).all():
         cpu = random.uniform(5, 95)
         memory = random.uniform(30, 95)

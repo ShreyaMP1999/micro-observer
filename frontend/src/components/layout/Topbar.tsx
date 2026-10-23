@@ -3,7 +3,7 @@ export function Topbar() {
       <header className="topbar">
         <div className="topbar__title">System Monitor</div>
         <div className="topbar__right">
-          <span className="topbar__env">env: local</span>
+          <span className="topbar__env">synthetic demo</span>
         </div>
       </header>
     );

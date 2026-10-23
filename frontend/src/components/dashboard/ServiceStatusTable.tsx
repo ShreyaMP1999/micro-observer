@@ -20,7 +20,7 @@ export function ServiceStatusTable({ services }: Props) {
           <th>Service</th>
           <th>Owner</th>
           <th>Status</th>
-          <th>Uptime (24h)</th>
+          <th>Simulated uptime</th>
           <th>Last heartbeat</th>
         </tr>
       </thead>
