@@ -1,14 +1,22 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-# Simple SQLite DB in the backend folder
-SQLALCHEMY_DATABASE_URL = "sqlite:///./micro_observer.db"
+from .config import settings
 
-# check_same_thread=False is required only for SQLite
+is_sqlite = settings.database_url.startswith("sqlite:")
 engine = create_engine(
-    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
+    settings.database_url,
+    connect_args={"check_same_thread": False, "timeout": 30} if is_sqlite else {},
+    pool_pre_ping=True,
 )
 
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+if is_sqlite:
+    @event.listens_for(engine, "connect")
+    def configure_sqlite(connection, _record):
+        cursor = connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.close()
 
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
