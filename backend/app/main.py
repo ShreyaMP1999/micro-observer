@@ -11,7 +11,7 @@ from .config import settings
 from .database import engine, Base, SessionLocal
 from .deps import get_db
 from .routers import services, metrics, logs, alerts
-from .simulators.generator import _bootstrap_services, metrics_generator_loop
+from .simulators.generator import _bootstrap_services, metrics_generator_loop, run_tick
 
 
 def initialize_database():
@@ -25,6 +25,7 @@ async def lifespan(app: FastAPI):
     await asyncio.to_thread(initialize_database)
     task = None
     if settings.simulator_enabled:
+        await asyncio.to_thread(run_tick)
         task = asyncio.create_task(metrics_generator_loop(settings.simulator_interval_seconds))
     app.state.simulator_task = task
     try:
