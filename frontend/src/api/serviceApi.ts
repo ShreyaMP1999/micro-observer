@@ -2,7 +2,7 @@ import { apiClient } from "./client";
 import type { Service, ServiceHealthSummary, Alert } from "../types";
 
 export async function getServices(): Promise<Service[]> {
-  const res = await apiClient.get("/services");
+  const res = await apiClient.get("/services/");
   // map snake_case to camelCase
   return res.data.map((s: any) => ({
     id: s.id,

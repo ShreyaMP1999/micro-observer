@@ -59,3 +59,18 @@ jobs:
         with:
           name: browser-failure-traces
           path: frontend/test-results/
+  containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --wait --wait-timeout 180
+      - name: Check frontend, client routes and proxied API
+        run: |
+          curl --fail http://localhost:8080/dashboard
+          curl --fail http://localhost:8080/services/auth-service
+          curl --fail http://localhost:8080/api/health
+          curl --fail http://localhost:8080/api/services/
+      - run: docker compose logs
+        if: failure()
+      - run: docker compose down --volumes
+        if: always()

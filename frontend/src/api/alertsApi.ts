@@ -15,7 +15,7 @@ function mapAlert(a: any): Alert {
 }
 
 export async function listAlerts(onlyOpen: boolean, limit = 25, offset = 0): Promise<Alert[]> {
-  const res = await apiClient.get("/alerts", {
+  const res = await apiClient.get("/alerts/", {
     params: { only_open: onlyOpen, limit, offset },
   });
   return res.data.map(mapAlert);

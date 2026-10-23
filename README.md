@@ -1,108 +1,167 @@
 # micro-observer 🛰️
 
-LIVE LINK: https://micro-observer.vercel.app/dashboard
+A working observability demo built with React, TypeScript, FastAPI, and SQLite. It simulates four microservices and displays live metrics, service health, logs, and actionable alerts.
 
-A mini **Datadog-style system monitor dashboard** built with **React + TypeScript + FastAPI + SQLite**.
+The telemetry and uptime score are **synthetic**, intended to demonstrate observability workflows. This project does not collect metrics from real infrastructure.
 
-It simulates a small fleet of microservices and visualizes:
+## Run with Docker
 
-- Live CPU & memory usage
-- Request and error rates
-- Service health and uptime
-- Logs
-- Alerts with acknowledge actions
+Requires Docker Engine/Desktop with Compose enabled.
 
-Perfect for showcasing **DevOps awareness**, **backend + frontend skills**, and **observability concepts**.
+```bash
+git clone https://github.com/ShreyaMP1999/micro-observer.git
+cd micro-observer
+docker compose up --build --wait
+```
 
----
+- Dashboard: <http://localhost:8080/dashboard>
+- API documentation: <http://localhost:8000/docs>
+- API readiness: <http://localhost:8000/health>
 
-## 🧱 Architecture
+SQLite data persists in the `observer-data` volume. Both containers have health checks; the frontend starts after the API is ready. Nginx serves the production frontend and proxies `/api/` to the backend so the browser uses one origin. Service detail URLs work when opened directly or refreshed.
 
-**Monorepo layout:**
+```bash
+docker compose down
+```
 
-- `backend/` – FastAPI service
-- `frontend/` – React + TypeScript (Vite)
+This stops the application while preserving its data. Use `docker compose down --volumes` only when you want to delete the demo history.
 
-### Backend (FastAPI)
+## Run locally
 
-- `FastAPI` app with:
-  - `/services` – list services & overall summary
-  - `/metrics/{service_id}` – recent metric samples
-  - `/logs/{service_id}` – recent logs
-  - `/alerts`, `/alerts/recent` – alerts
-  - `/alerts/{id}/acknowledge` – mark alert as acknowledged
+Requires Python 3.12+ and Node.js 22.12+ (Node.js 24 recommended). Use two terminals.
 
-- Background simulator:
-  - Periodically generates synthetic metrics for services:
-    - `auth-service`
-    - `payments-service`
-    - `notifications-service`
-    - `analytics-service`
-  - Inserts:
-    - CPU / memory / request rate / error rate
-    - Info / warn / error logs
-    - Alerts when thresholds are breached
-
-- Persistence:
-  - `SQLite` via `SQLAlchemy` models:
-    - `Service`
-    - `MetricSample`
-    - `Log`
-    - `Alert`
-
-> In a real-world system, this could evolve into a pipeline using Kafka, Prometheus, TimescaleDB, etc.
-
-### Frontend (React + TS)
-
-- Built with **Vite + React + TypeScript**
-- Uses **Axios** for API calls
-- Uses **Recharts** for CPU/memory timeline chart
-- Uses **React Router** for navigation
-
-**Pages:**
-
-- **Dashboard**
-  - Overview cards: total services, healthy, degraded, down, open alerts
-  - Search + status filters
-  - Service table (status, owner, uptime, last heartbeat)
-  - Recent alerts sidebar
-
-- **Service Detail**
-  - Service header (status, owner, uptime, last heartbeat)
-  - Current metrics: CPU, memory, req/sec, errors/min
-  - CPU & memory chart over time (Recharts)
-  - Recent logs
-
-- **Alerts**
-  - Filter: all vs open only
-  - List of alerts with severity badges
-  - **Acknowledge** button to resolve alerts
-
-- **Settings**
-  - Placeholder for configuring thresholds, notification channels, etc.
-
----
-
-## 🚀 Getting Started
-
-### 1. Backend
+### Backend
 
 ```bash
 cd backend
-python -m venv venv
-source venv/bin/activate  # Windows: .\venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+cp .env.example .env
+python -m uvicorn app.main:app --reload --env-file .env
+```
 
-pip install -r requirements.txt
+The API runs at <http://localhost:8000>. On Windows, copy `.env.example` to `.env` with `Copy-Item` instead of `cp`.
 
-uvicorn app.main:app --reload
+The database schema and four default services are created at startup. With the simulator enabled, the first metric samples are available before the app accepts requests. Do not reuse the old, previously committed `venv`; create a fresh environment.
 
-Backend runs at: http://localhost:8000
-Docs at: http://localhost:8000/docs
+### Frontend
 
-### 2. Frontend
+```bash
 cd frontend
-npm install
-npm install recharts
+npm ci
+cp .env.example .env
 npm run dev
-Frontend runs at: http://localhost:5173
+```
 
+Open <http://localhost:5173/dashboard>. Vite automatically reads the frontend `.env`. API configuration is embedded when the frontend builds; restart Vite or rebuild after changing it.
+
+```bash
+npm run build
+npm run preview
+```
+
+For preview on port 4173, add `http://localhost:4173` to the backend's `CORS_ORIGINS` and restart the API.
+
+## Features
+
+- Dashboard summary, service search by name/ID/owner, and status filters.
+- Live service details with CPU/memory charts, request/error rates, and logs.
+- Automatic refresh after each request completes, without overlapping polling requests.
+- Last successful data remains visible during refresh failures, with an error message and retry action.
+- Alert filters and pagination; acknowledge actions are disabled while pending.
+- CPU alerts above 85% and error alerts above 5 errors/minute, with separate incidents for each condition.
+- One open incident per service and metric; conditions close automatically on recovery. Acknowledgement closes the current incident; another can open if the condition persists.
+- UTC timestamps with explicit offsets, bounded API queries, and a configurable telemetry retention window.
+- Connection settings page showing API readiness, simulator state, and retention.
+- Responsive navigation and layouts, accessible form labels, loading/error announcements, and missing-page handling.
+
+## Configuration
+
+Backend variables are read at process startup. With local development, pass `--env-file .env` as shown above. Container values are configured in `compose.yaml`.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | SQLite file in `backend/` | SQLAlchemy connection URL; create the parent directory for custom SQLite paths |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated browser origins allowed to call the API |
+| `SIMULATOR_ENABLED` | `true` | Enable synthetic telemetry; `false` keeps the seeded services without generating samples |
+| `SIMULATOR_INTERVAL_SECONDS` | `3` | Finite positive interval between samples |
+| `RETENTION_HOURS` | `24` | Finite positive history window for metrics, logs, and closed alerts |
+| `VITE_API_BASE_URL` | `http://localhost:8000` | Frontend API address; Docker uses `/api` |
+
+Open incidents are retained until they recover or are acknowledged. Retention removes expired rows on each successful simulator tick; SQLite may reuse freed pages rather than immediately shrinking its file.
+
+Run **one backend worker** with the built-in simulator so multiple processes do not generate duplicate telemetry. SQLite uses WAL, a busy timeout, and foreign-key enforcement. Blocking simulation work runs outside the API event loop, failed transactions roll back and retry, and shutdown waits for an active tick before closing the database.
+
+## API
+
+Interactive OpenAPI documentation is at `/docs`.
+
+| Method | Endpoint | Behavior |
+| --- | --- | --- |
+| GET | `/health` | Database readiness and simulator task state; returns 503 if unavailable |
+| GET | `/settings` | Public runtime information without database credentials |
+| GET | `/services/` | All simulated services |
+| GET | `/services/summary` | Counts by health and unresolved alerts |
+| GET | `/services/{service_id}` | Service detail; 404 for unknown IDs |
+| GET | `/metrics/{service_id}?limit=50` | Newest samples first; limit 1–500 |
+| GET | `/metrics/{service_id}/latest` | Latest sample or null; 404 for unknown services |
+| GET | `/logs/{service_id}?limit=100&level=ERROR` | Newest logs first; limit 1–1000; optional INFO/WARN/ERROR filter |
+| GET | `/alerts/?only_open=true&limit=25&offset=0` | Newest alerts first; limit 1–500 and nonnegative offset |
+| GET | `/alerts/recent?limit=10` | Recent alerts; limit 1–100 |
+| POST | `/alerts/{alert_id}/acknowledge` | Idempotent acknowledgement and closure; 404 for unknown IDs |
+
+The demo uptime score is a simulated value that changes with each generated health state, not a measured 24-hour service-level indicator. Acknowledgement is available without authentication in this demo; add authentication and authorization before using it for shared operational data.
+
+## Tests
+
+Backend:
+
+```bash
+cd backend
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm ci
+npm run lint
+npm test
+npm run build
+```
+
+Full browser tests start both the API and Vite themselves. Make the backend's Python environment active, and ensure ports 8000 and 5173 are free:
+
+```bash
+cd frontend
+npx playwright install chromium
+npm run test:e2e
+```
+
+Browser tests use a separate ignored `backend/e2e.db`. Regression tests cover fresh database initialization, schema serialization, API validation, filtering/pagination, idempotent acknowledgement, alert deduplication/recovery, retention, simulator retries/rollback/shutdown, stale route responses, overlapping polling, and frontend recovery from a failed API refresh.
+
+GitHub Actions runs backend tests, TypeScript checks, frontend tests/build, Chromium end-to-end tests, and a Docker Compose smoke test on pushes and pull requests.
+
+## Deploy the frontend to Vercel
+
+Set the Vercel project root to `frontend`, build command to `npm run build`, and output directory to `dist`. The included `vercel.json` routes client-side URLs to the SPA entry point.
+
+Set `VITE_API_BASE_URL` to your reachable HTTPS backend URL before building. Deploy the backend separately with persistent storage and set `CORS_ORIGINS` to the exact frontend origin. A deployed frontend cannot use a visitor's `localhost:8000` to reach your backend.
+
+## Project layout
+
+```text
+backend/
+  app/             FastAPI routes, schemas, models, configuration, simulator
+  tests/           Isolated SQLite API and simulator regression tests
+frontend/
+  src/             React pages, components, API clients, polling hooks
+  e2e/             Full-stack Chromium tests
+  deploy/          Nginx configuration
+.github/workflows/ Automated checks
+compose.yaml       Production frontend and API with persistent SQLite storage
+```
