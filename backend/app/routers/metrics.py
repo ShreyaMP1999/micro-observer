@@ -22,7 +22,7 @@ def get_metrics_for_service(
     metrics = (
         db.query(models.MetricSample)
         .filter(models.MetricSample.service_id == service_id)
-        .order_by(models.MetricSample.timestamp.desc())
+        .order_by(models.MetricSample.timestamp.desc(), models.MetricSample.id.desc())
         .limit(limit)
         .all()
     )
@@ -34,10 +34,12 @@ def get_metrics_for_service(
 def get_latest_metrics_for_service(
     service_id: str, db: Session = Depends(get_db)
 ):
+    if db.get(models.Service, service_id) is None:
+        raise HTTPException(status_code=404, detail="Service not found")
     metric = (
         db.query(models.MetricSample)
         .filter(models.MetricSample.service_id == service_id)
-        .order_by(models.MetricSample.timestamp.desc())
+        .order_by(models.MetricSample.timestamp.desc(), models.MetricSample.id.desc())
         .first()
     )
     if not metric:

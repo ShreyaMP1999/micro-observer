@@ -13,12 +13,14 @@ router = APIRouter()
 @router.get("/", response_model=List[schemas.Alert])
 def list_alerts(
     only_open: bool = Query(False, description="Return only unresolved alerts"),
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
 ):
     q = db.query(models.Alert)
     if only_open:
         q = q.filter(models.Alert.resolved_at.is_(None))
-    alerts = q.order_by(models.Alert.triggered_at.desc()).all()
+    alerts = q.order_by(models.Alert.triggered_at.desc(), models.Alert.id.desc()).offset(offset).limit(limit).all()
     return alerts
 
 
@@ -29,7 +31,7 @@ def recent_alerts(
 ):
     alerts = (
         db.query(models.Alert)
-        .order_by(models.Alert.triggered_at.desc())
+        .order_by(models.Alert.triggered_at.desc(), models.Alert.id.desc())
         .limit(limit)
         .all()
     )

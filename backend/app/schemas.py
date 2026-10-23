@@ -1,6 +1,18 @@
-from datetime import datetime
+from datetime import datetime, timezone
+from typing import Annotated
 from enum import Enum
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, PlainSerializer
+
+
+UtcTimestamp = Annotated[datetime, PlainSerializer(
+    lambda value: (value.replace(tzinfo=timezone.utc) if value.tzinfo is None
+                   else value.astimezone(timezone.utc)).isoformat(),
+    return_type=str, when_used="json",
+)]
+
+
+class ORMModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ServiceStatus(str, Enum):
@@ -9,18 +21,19 @@ class ServiceStatus(str, Enum):
     down = "down"
 
 
-class Service(BaseModel):
+class Service(ORMModel):
     id: str
     name: str
     owner: str | None = None
     status: ServiceStatus
     uptime_percentage: float
-    last_heartbeat: datetime
+    last_heartbeat: UtcTimestamp
 
 
-class MetricSnapshot(BaseModel):
+class MetricSnapshot(ORMModel):
+    id: int
     service_id: str
-    timestamp: datetime
+    timestamp: UtcTimestamp
     cpu_usage: float
     memory_usage: float
     request_rate: float
@@ -33,10 +46,10 @@ class LogLevel(str, Enum):
     error = "ERROR"
 
 
-class LogEntry(BaseModel):
+class LogEntry(ORMModel):
     id: str
     service_id: str
-    timestamp: datetime
+    timestamp: UtcTimestamp
     level: LogLevel
     message: str
     trace_id: str | None = None
@@ -49,18 +62,18 @@ class AlertSeverity(str, Enum):
     critical = "critical"
 
 
-class Alert(BaseModel):
+class Alert(ORMModel):
     id: str
     service_id: str
     metric: str
     severity: AlertSeverity
     message: str
-    triggered_at: datetime
-    resolved_at: datetime | None = None
+    triggered_at: UtcTimestamp
+    resolved_at: UtcTimestamp | None = None
     acknowledged: bool = False
 
 
-class ServiceHealthSummary(BaseModel):
+class ServiceHealthSummary(ORMModel):
     total_services: int
     healthy_count: int
     degraded_count: int

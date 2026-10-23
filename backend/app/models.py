@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, String, Float, DateTime, Integer, Boolean, ForeignKey
+from sqlalchemy import Column, String, Float, DateTime, Integer, Boolean, ForeignKey, Index
 from sqlalchemy.orm import relationship
 
 from .database import Base
@@ -22,6 +22,7 @@ class Service(Base):
 
 class MetricSample(Base):
     __tablename__ = "metric_samples"
+    __table_args__ = (Index("ix_metrics_service_time", "service_id", "timestamp"),)
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     service_id = Column(String, ForeignKey("services.id"), index=True, nullable=False)
@@ -36,6 +37,7 @@ class MetricSample(Base):
 
 class Log(Base):
     __tablename__ = "logs"
+    __table_args__ = (Index("ix_logs_service_time", "service_id", "timestamp"),)
 
     id = Column(String, primary_key=True)  # uuid
     service_id = Column(String, ForeignKey("services.id"), index=True, nullable=False)
@@ -49,6 +51,7 @@ class Log(Base):
 
 class Alert(Base):
     __tablename__ = "alerts"
+    __table_args__ = (Index("ix_alerts_open_condition", "service_id", "metric", "resolved_at"),)
 
     id = Column(String, primary_key=True)  # uuid
     service_id = Column(String, ForeignKey("services.id"), index=True, nullable=False)

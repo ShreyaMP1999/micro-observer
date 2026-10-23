@@ -9,7 +9,7 @@ router = APIRouter()
 
 @router.get("/", response_model=list[schemas.Service])
 def list_services(db: Session = Depends(get_db)):
-    services = db.query(models.Service).all()
+    services = db.query(models.Service).order_by(models.Service.name).all()
     return services
 
 

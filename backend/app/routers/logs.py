@@ -24,5 +24,5 @@ def get_logs_for_service(
     if level:
         q = q.filter(models.Log.level == level.value)
 
-    logs = q.order_by(models.Log.timestamp.desc()).limit(limit).all()
+    logs = q.order_by(models.Log.timestamp.desc(), models.Log.id.desc()).limit(limit).all()
     return logs
