@@ -78,11 +78,18 @@ const scratch = await mkdtemp(join(tmpdir(), "micro-observer-codecept-"));
 try {
   await Promise.all([checkPort(uiPort), checkPort(apiPort)]);
   cancellation.signal.throwIfAborted();
-  const api = start(python, ["-m", "uvicorn", "app.main:app", "--host", host, "--port", String(apiPort)], backend, {
-    DATABASE_URL: `sqlite:///${join(scratch, "test.db")}`,
+  const database = join(scratch, "test.db");
+  const apiEnv = {
+    DATABASE_URL: `sqlite:///${database}`,
     CORS_ORIGINS: uiUrl,
     SIMULATOR_ENABLED: "false",
-  });
+  };
+  const seed = start(python, [join(frontend, "codecept", "seed.py"), database], backend, { PYTHONPATH: backend });
+  const seeded = await seed.done;
+  if (seeded.code !== 0) throw seeded.error ?? new Error("Unable to seed the CodeceptJS database.");
+  cancellation.signal.throwIfAborted();
+
+  const api = start(python, ["-m", "uvicorn", "app.main:app", "--host", host, "--port", String(apiPort)], backend, apiEnv);
   const ui = start(process.execPath, ["node_modules/vite/bin/vite.js", "--host", host, "--port", String(uiPort), "--strictPort"], frontend, {
     VITE_API_BASE_URL: apiUrl,
   });
