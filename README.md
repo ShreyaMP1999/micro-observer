@@ -144,7 +144,21 @@ npm run test:e2e
 
 Browser tests use a separate ignored `backend/e2e.db`. Regression tests cover fresh database initialization, schema serialization, API validation, filtering/pagination, idempotent acknowledgement, alert deduplication/recovery, retention, simulator retries/rollback/shutdown, stale route responses, overlapping polling, and frontend recovery from a failed API refresh.
 
-GitHub Actions runs backend tests, TypeScript checks, frontend tests/build, Chromium end-to-end tests, and a Docker Compose smoke test on pushes and pull requests.
+### CodeceptJS browser and API tests
+
+With the backend's Python environment active and the frontend dependencies installed, run:
+
+```bash
+cd frontend
+npx playwright install chromium
+npm run test:codecept
+```
+
+The runner starts FastAPI on port 8001 and Vite on port 5174. It creates a fresh seeded SQLite database with the simulator disabled, then removes it when the run ends. The scenarios cover dashboard filters, service metrics and logs, alert pagination, acknowledgement failure and recovery, runtime settings, and API validation.
+
+Use `npm run test:codecept -- --grep "Incident management"` to run a subset. Set `CODECEPT_SHOW=1` to show Chromium or `PYTHON` to point to a specific Python executable. Failed scenarios save screenshots and Playwright traces in `frontend/codecept-results/`.
+
+GitHub Actions runs the backend and frontend checks, both Chromium suites, and a Docker Compose smoke test on pushes and pull requests. The browser job uploads failure artifacts from both suites.
 
 ## Deploy the frontend to Vercel
 
@@ -160,7 +174,8 @@ backend/
   tests/           Isolated SQLite API and simulator regression tests
 frontend/
   src/             React pages, components, API clients, polling hooks
-  e2e/             Full-stack Chromium tests
+  e2e/             Full-stack Playwright tests
+  codecept/        CodeceptJS browser and REST scenarios, fixtures, and runner
   deploy/          Nginx configuration
 .github/workflows/ Automated checks
 compose.yaml       Production frontend and API with persistent SQLite storage
